@@ -4,48 +4,50 @@ __pycache__/
 *$py.class
 *.so
 .Python
-build/
-develop-eggs/
-dist/
-downloads/
-eggs/
-.eggs/
-lib/
-lib64/
-parts/
-sdist/
-var/
-wheels/
+env/
+venv/
+ENV/
 *.egg-info/
 .installed.cfg
 *.egg
 
-# Virtual environments
-.venv/
-venv/
-ENV/
-env/
+# Poetry
+poetry.lock
 
 # Environment variables
 .env
 .env.local
-.env.*.local
-
-# Poetry
-poetry.lock
 
 # Database
 *.db
-*.sqlite
 *.sqlite3
+*.sqlite
+wishlist.db
 
-# IDE / Editor
-.idea/
+# IDE
 .vscode/
+.idea/
 *.swp
 *.swo
 *~
+.DS_Store
 
 # Logs
 *.log
 logs/
+
+# Alembic
+alembic/versions/*.pyc
+
+# Celery
+celerybeat-schedule
+celerybeat.pid
+
+# Testing
+.coverage
+htmlcov/
+.pytest_cache/
+
+# Backup files
+*.bak
+*-old.html

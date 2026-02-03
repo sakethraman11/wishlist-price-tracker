@@ -1,0 +1,37 @@
+[tool.poetry]
+name = "wishlist"
+version = "1.0.0"
+description = "Track product prices and get alerts when prices drop"
+authors = []
+readme = "README.md"
+packages = [{include = "api"}, {include = "models"}, {include = "schemas"}, {include = "services"}, {include = "scraper"}, {include = "worker"}]
+
+[tool.poetry.dependencies]
+python = "^3.11"
+fastapi = {extras = ["all"], version = "*"}
+sqlalchemy = "*"
+alembic = "*"
+psycopg2-binary = "*"
+pydantic = {extras = ["email"], version = "*"}
+python-jose = {extras = ["cryptography"], version = "*"}
+passlib = {extras = ["bcrypt"], version = "*"}
+celery = {extras = ["redis"], version = "*"}
+redis = "*"
+beautifulsoup4 = "*"
+requests = "*"
+python-multipart = "*"
+aiosmtplib = "*"
+python-dotenv = "*"
+bcrypt = "^4.1.2"
+
+[tool.poetry.group.dev.dependencies]
+pytest = "*"
+pytest-asyncio = "*"
+pytest-cov = "*"
+black = "*"
+flake8 = "*"
+httpx = "*"
+
+[build-system]
+requires = ["poetry-core"]
+build-backend = "poetry.core.masonry.api"

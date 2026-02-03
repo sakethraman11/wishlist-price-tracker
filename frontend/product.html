@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Product Details - Wishlist</title>
+    <link rel="stylesheet" href="css/style.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+</head>
+<body>
+    <div class="container">
+        <div class="dashboard-header">
+            <div>
+                <h1 id="productName">Loading...</h1>
+            </div>
+            <div>
+                <a href="dashboard.html" class="btn btn-secondary">← Back to Dashboard</a>
+            </div>
+        </div>
+        
+        <div style="background: white; border-radius: 10px; padding: 30px; margin-bottom: 30px;">
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 30px;">
+                <div>
+                    <h3 style="color: #667eea; margin-bottom: 10px;">Current Price</h3>
+                  <div class="price" id="currentPrice">$0.00</div>
+                </div>
+                <div>
+                    <h3 style="color: #667eea; margin-bottom: 10px;">Target Price</h3>
+                    <div class="price" id="targetPrice">Not set</div>
+                </div>
+            </div>
+            
+            <div style="margin-bottom: 20px;">
+                <h3 style="color: #667eea; margin-bottom: 10px;">Product URL</h3>
+                <a id="productUrl" href="#" target="_blank" style="color: #667eea; word-break: break-all;"></a>
+            </div>
+            
+            <div style="margin-top: 20px;">
+                <button onclick="updateProductPrice()" class="btn btn-primary">Update Price</button>
+                <button onclick="deleteProductFromDetail()" class="btn" style="background: #e74c3c; color: white;">Delete Product</button>
+            </div>
+        </div>
+        
+        <div style="background: white; border-radius: 10px; padding: 30px;">
+            <h2 style="color: #667eea; margin-bottom: 20px;">Price History</h2>
+            <canvas id="priceChart" width="400" height="200"></canvas>
+            <div id="noHistory" style="display: none; text-align: center; padding: 40px; color: #999;">
+                No price history yet. Update the price to start tracking!
+            </div>
+        </div>
+    </div>
+    
+    <script src="js/api.js"></script>
+    <script src="js/auth.js"></script>
+    <script>
+        console.log('=== Product page loaded ===');
+        
+        // Temporarily disable requireAuth
+        // // requireAuth();
+        
+        const urlParams = new URLSearchParams(window.location.search);
+        const productId = urlParams.get('id');
+        console.log('Product ID from URL:', productId);
+        
+        async function loadProductDetails() {
+            console.log('Step 1: Starting loadProductDetails');
+            try {
+                console.log('Step 2: Calling API for product', productId);
+                const product = await productsAPI.getOne(productId);
+                console.log('Step 3: Product received:', product);
+                
+                console.log('Step 4: Updating DOM elements');
+                document.getElementById('productName').textContent = product.name || 'Unknown Product';
+                document.getElementById('currentPrice').textContent = product.current_price ? `$${product.current_price}` : 'No price yet';
+                document.getElementById('targetPrice').textContent = product.target_price ? `$${product.target_price}` : 'Not set';
+                document.getElementById('productUrl').textContent = product.url || '';
+                document.getElementById('productUrl').href = product.url || '#';
+                console.log('Step 5: DOM updated');
+                
+                if (product.price_history && Array.isArray(product.price_history) && product.price_history.length > 0) {
+                    console.log('Step 6: Drawing chart');
+                    drawChart(product.price_history);
+                    console.log('Step 7: Chart drawn');
+                } else {
+                    console.log('Step 6: No price history, hiding chart');
+                    document.getElementById('priceChart').style.display = 'none';
+                    document.getElementById('noHistory').style.display = 'block';
+                }
+                
+                console.log('=== Load complete! ===');
+            } catch (error) {
+                console.error('ERROR in loadProductDetails:', error);
+                alert('Failed to load product');
+            }
+        }
+        
+        function drawChart(priceHistory) {
+            console.log('Drawing chart with data:', priceHistory);
+            try {
+                const ctx = document.getElementById('priceChart').getContext('2d');
+                
+                const labels = priceHistory.map(h => {
+                    const date = new Date(h.scraped_at);
+                    return date.toLocaleDateString() + ' ' + date.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
+                });
+                
+                const prices = priceHistory.map(h => parseFloat(h.price));
+                
+                new Chart(ctx, {
+                    type: 'line',
+                    data: {
+                        labels: labels,
+                        datasets: [{
+                            label: 'Price ($)',
+                            data: prices,
+                            borderColor: '#667eea',
+                            backgroundColor: 'rgba(102, 126, 234, 0.1)',
+                            tension: 0.4,
+                            fill: true
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        plugins: {
+                            legend: { display: true },
+                            tooltip: {
+                                callbacks: {
+                                    label: function(context) {
+                                        return 'Price: $' + context.parsed.y.toFixed(2);
+                                    }
+                                }
+                            }
+                        },
+                        scales: {
+                            y: {
+                                beginAtZero: false,
+                                ticks: {
+                                    callback: function(value) {
+                                        return '$' + value.toFixed(2);
+                                    }
+                                }
+                            }
+                        }
+                    }
+                });
+                console.log('Chart created successfully');
+            } catch (error) {
+                console.error('Error in drawChart:', error);
+            }
+        }
+        
+        async function updateProductPrice() {
+            const newPrice = prompt('Enter new price:');
+            if (newPrice) {
+                try {
+                    await productsAPI.updatePrice(productId, parseFloat(newPrice));
+                    alert('Price updated!');
+                    location.reload();
+                } catch (error) {
+                    alert('Failed to update price.');
+                }
+            }
+        }
+        
+        async function deleteProductFromDetail() {
+            if (confirm('Are you sure you want to delete this product?')) {
+                try {
+                    await productsAPI.delete(productId);
+                    alert('Product deleted!');
+                    window.location.href = 'dashboard.html';
+                } catch (error) {
+                    alert('Failed to delete product.');
+                }
+            }
+        }
+        
+        console.log('About to call loadProductDetails...');
+        loadProductDetails();
+    </script>
+</body>
+</html>
