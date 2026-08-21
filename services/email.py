@@ -46,6 +46,59 @@ async def send_email(to_email: str, subject: str, body: str) -> bool:
         logger.error(f"Failed to send email to {to_email}: {e}")
         return False
 
+def send_welcome_email(user_email: str) -> bool:
+    """Send a welcome email to a newly registered user."""
+    subject = "Welcome to Dealio! 🏷️"
+    body = f"""Hi there!
+
+Welcome to Dealio — your personal price tracker.
+
+Here's what you can do:
+  • Add product URLs to track
+  • Set a target price and we'll alert you when it's hit
+  • Get notified when prices drop 5% or more
+
+Happy saving!
+— The Dealio Team
+"""
+    result = asyncio.run(send_email(user_email, subject, body))
+    return result
+
+
+def send_verification_email(user_email: str, token: str) -> bool:
+    """Send an email verification link to a newly registered user."""
+    subject = "Verify your Dealio email"
+    body = f"""Hi there!
+
+Please verify your email to activate your Dealio account.
+
+Verification token: {token}
+
+This token expires in 24 hours.
+
+— The Dealio Team
+"""
+    result = asyncio.run(send_email(user_email, subject, body))
+    return result
+
+
+def send_password_reset_email(user_email: str, token: str) -> bool:
+    """Send a password reset link to a user who requested one."""
+    subject = "Reset your Dealio password"
+    body = f"""Hi there!
+
+We received a request to reset your Dealio password.
+
+Reset token: {token}
+
+This token expires in 1 hour. If you didn't request this, you can ignore this email.
+
+— The Dealio Team
+"""
+    result = asyncio.run(send_email(user_email, subject, body))
+    return result
+
+
 def send_price_drop_alert(
     user_email: str,
     product_name: str,
@@ -58,11 +111,11 @@ def send_price_drop_alert(
     savings_amount = old_price - new_price
     savings_percent = (savings_amount / old_price) * 100
 
-    subject = f"Price Drop Alert! {product_name}"
-    
+    subject = f"🏷️ Price Drop: {product_name}"
+
     body = f"""Hi there!
 
-Great news! The price dropped on:
+Great news — Dealio spotted a price drop!
 
 {product_name}
 Old Price: {old_price:.2f} {currency}
@@ -71,7 +124,8 @@ You save: {savings_amount:.2f} {currency} ({savings_percent:.1f}% off)
 
 Check it out: {product_url}
 
-Happy shopping!
+Happy saving!
+— The Dealio Team
 """
 
     result = asyncio.run(send_email(user_email, subject, body))

@@ -19,6 +19,26 @@ class UserLogin(BaseModel):
     password: str
 
 
+class PasswordChange(BaseModel):
+    """Schema for changing password while logged in."""
+
+    current_password: str
+    new_password: str = Field(..., min_length=8)
+
+
+class PasswordResetRequest(BaseModel):
+    """Schema for requesting a password reset email."""
+
+    email: EmailStr
+
+
+class PasswordResetConfirm(BaseModel):
+    """Schema for completing a password reset with a token."""
+
+    token: str
+    new_password: str = Field(..., min_length=8)
+
+
 class UserResponse(BaseModel):
     """Schema for user data returned in API responses (excludes password)."""
 

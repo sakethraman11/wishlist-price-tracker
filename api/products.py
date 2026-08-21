@@ -4,7 +4,7 @@
 from datetime import datetime, timezone
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Request, status
 from sqlalchemy.orm import Session, joinedload
 
 from database import get_db
@@ -21,7 +21,8 @@ from schemas.product import (
     ProductWithHistory,
 )
 from services.auth import get_current_user
-from worker.tasks import send_price_alert_email
+from services.rate_limit import limiter
+from worker.tasks import check_single_product, send_price_alert_email
 
 router = APIRouter(prefix="/products", tags=["products"])
 
@@ -63,6 +64,13 @@ def create_product(
     """
     Add a product to track. The product is associated with the current user.
     """
+    product_count = db.query(Product).filter(Product.user_id == current_user.id).count()
+    if product_count >= 50:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Product limit reached. You can track up to 50 products.",
+        )
+
     product = Product(
         user_id=current_user.id,
         url=str(product_data.url),
@@ -73,6 +81,7 @@ def create_product(
     db.add(product)
     db.commit()
     db.refresh(product)
+    check_single_product.delay(product.id)
     return product
 
 
@@ -193,6 +202,27 @@ def update_product_price(
         send_price_alert_email.delay(product.id, float(old_price), float(new_price))
     db.refresh(product)
     return PriceUpdateResponse(product=product, message=message)
+
+
+@router.post(
+    "/{product_id}/refresh",
+    status_code=status.HTTP_202_ACCEPTED,
+    summary="Trigger a manual price refresh",
+)
+@limiter.limit("5/minute")
+def refresh_product(
+    request: Request,
+    product_id: int,
+    current_user: Annotated[User, Depends(get_current_user)],
+    db: Annotated[Session, Depends(get_db)],
+) -> dict[str, str]:
+    """
+    Queue an immediate price scrape for the product.
+    Returns 202 straight away — the scrape runs in the background.
+    """
+    _get_product_or_404(product_id, current_user, db)
+    check_single_product.delay(product_id)
+    return {"message": "Price refresh queued"}
 
 
 @router.delete(
