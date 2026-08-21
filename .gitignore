@@ -11,8 +11,6 @@ ENV/
 .installed.cfg
 *.egg
 
-# Poetry
-poetry.lock
 
 # Environment variables
 .env
