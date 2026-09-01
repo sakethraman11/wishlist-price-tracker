@@ -14,10 +14,28 @@ from models.price_history import PriceHistory
 from models.product import Product
 from models.user import User
 from scraper.base_scraper import scrape_price
-from services.email import send_price_drop_alert
+from services.email import send_password_reset_email, send_price_drop_alert, send_verification_email, send_welcome_email
 from worker.celery_app import celery_app
 
 logger = logging.getLogger(__name__)
+
+
+@celery_app.task(name="worker.tasks.send_welcome_email")
+def send_welcome_email_task(user_email: str) -> None:
+    success = send_welcome_email(user_email)
+    logger.info(f"Welcome email {'sent' if success else 'failed'} to {user_email}")
+
+
+@celery_app.task(name="worker.tasks.send_verification_email")
+def send_verification_email_task(user_email: str, token: str) -> None:
+    success = send_verification_email(user_email, token)
+    logger.info(f"Verification email {'sent' if success else 'failed'} to {user_email}")
+
+
+@celery_app.task(name="worker.tasks.send_password_reset_email")
+def send_password_reset_email_task(user_email: str, token: str) -> None:
+    success = send_password_reset_email(user_email, token)
+    logger.info(f"Password reset email {'sent' if success else 'failed'} to {user_email}")
 
 
 @celery_app.task(name="worker.tasks.check_all_products")

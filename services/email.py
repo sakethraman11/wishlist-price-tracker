@@ -17,6 +17,9 @@ SMTP_PORT = int(os.getenv("SMTP_PORT", "587"))
 SMTP_USER = os.getenv("SMTP_USER")
 SMTP_PASSWORD = os.getenv("SMTP_PASSWORD")
 
+# Base URL of the deployed frontend, used to build clickable links in emails.
+FRONTEND_URL = os.getenv("FRONTEND_URL", "http://localhost:3000")
+
 
 async def send_email(to_email: str, subject: str, body: str) -> bool:
     """Send an email using SMTP."""
@@ -68,13 +71,14 @@ Happy saving!
 def send_verification_email(user_email: str, token: str) -> bool:
     """Send an email verification link to a newly registered user."""
     subject = "Verify your Dealio email"
+    link = f"{FRONTEND_URL}/verify-email?token={token}"
     body = f"""Hi there!
 
 Please verify your email to activate your Dealio account.
 
-Verification token: {token}
+Verify your email: {link}
 
-This token expires in 24 hours.
+This link expires in 24 hours.
 
 — The Dealio Team
 """
@@ -85,13 +89,14 @@ This token expires in 24 hours.
 def send_password_reset_email(user_email: str, token: str) -> bool:
     """Send a password reset link to a user who requested one."""
     subject = "Reset your Dealio password"
+    link = f"{FRONTEND_URL}/reset-password?token={token}"
     body = f"""Hi there!
 
 We received a request to reset your Dealio password.
 
-Reset token: {token}
+Reset your password: {link}
 
-This token expires in 1 hour. If you didn't request this, you can ignore this email.
+This link expires in 1 hour. If you didn't request this, you can ignore this email.
 
 — The Dealio Team
 """

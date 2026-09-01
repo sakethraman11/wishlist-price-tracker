@@ -125,7 +125,12 @@ def scrape_price(url: str) -> Tuple[float | None, str | None]:
     """
     try:
         with sync_playwright() as p:
-            browser = p.chromium.launch(headless=True)
+            # --disable-dev-shm-usage avoids Chromium crashing on Docker's default
+            # 64MB /dev/shm; --no-sandbox is required running as root in a container.
+            browser = p.chromium.launch(
+                headless=True,
+                args=["--disable-dev-shm-usage", "--no-sandbox", "--disable-gpu"],
+            )
             context = browser.new_context(
                 user_agent=(
                     "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) "

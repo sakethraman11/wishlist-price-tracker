@@ -1,0 +1,29 @@
+# Production overrides. Use alongside the base file:
+#   docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
+#
+# Drops --reload and the source bind-mounts (the image is self-contained instead),
+# and adds restart policies so services recover after a host reboot or crash.
+
+services:
+  postgres:
+    restart: unless-stopped
+
+  redis:
+    restart: unless-stopped
+
+  api:
+    command: uvicorn main:app --host 0.0.0.0 --port 8000
+    restart: unless-stopped
+    volumes: !reset []
+
+  worker:
+    restart: unless-stopped
+    volumes: !reset []
+    # Headless Chromium is memory-hungry. 1GB is a practical floor — hosts with
+    # less (many free tiers cap at 512MB) will need the image swapped for a
+    # lighter scraping approach instead of Playwright.
+    mem_limit: 1g
+
+  beat:
+    restart: unless-stopped
+    volumes: !reset []

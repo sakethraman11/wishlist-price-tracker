@@ -19,13 +19,16 @@ class ProductCreate(BaseModel):
 
     url: HttpUrl
     name: str
-    target_price: Optional[float] = None
+    target_price: Optional[float] = Field(default=None, gt=0, description="Must be positive")
+    current_price: Optional[float] = Field(
+        default=None, gt=0, description="Seed price shown until the first scrape completes"
+    )
 
 
 class ProductUpdate(BaseModel):
     """Schema for updating an existing product (all fields optional)."""
 
-    target_price: Optional[float] = None
+    target_price: Optional[float] = Field(default=None, gt=0, description="Must be positive")
     name: Optional[str] = None
 
 

@@ -33,11 +33,38 @@ class TestCreateProduct:
         assert product["currency"] == "USD"
         assert product["current_price"] is None
 
+    def test_create_product_seeds_current_price(self, client: TestClient, auth_headers: dict):
+        product = _create_product(client, auth_headers, current_price=249.99)
+        assert product["current_price"] == 249.99
+
+    def test_create_product_seed_price_appears_in_history(self, client: TestClient, auth_headers: dict):
+        product = _create_product(client, auth_headers, current_price=249.99)
+        res = client.get(f"/products/{product['id']}", headers=auth_headers)
+        history = res.json()["price_history"]
+        assert len(history) == 1
+        assert history[0]["price"] == 249.99
+
     def test_create_product_triggers_immediate_scrape(self, client: TestClient, auth_headers: dict, mocker):
         _create_product(client, auth_headers)
         from api.products import check_single_product
 
         check_single_product.delay.assert_called_once()
+
+    def test_negative_target_price_rejected(self, client: TestClient, auth_headers: dict):
+        res = client.post(
+            "/products",
+            json={"url": "https://example.com/product", "name": "Test", "target_price": -10},
+            headers=auth_headers,
+        )
+        assert res.status_code == 422
+
+    def test_zero_target_price_rejected(self, client: TestClient, auth_headers: dict):
+        res = client.post(
+            "/products",
+            json={"url": "https://example.com/product", "name": "Test", "target_price": 0},
+            headers=auth_headers,
+        )
+        assert res.status_code == 422
 
     def test_create_product_requires_auth(self, client: TestClient):
         res = client.post(
@@ -122,6 +149,13 @@ class TestUpdateProduct:
         assert res.status_code == 200
         assert res.json()["target_price"] == 25.0
 
+    def test_update_negative_target_price_rejected(self, client: TestClient, auth_headers: dict):
+        product = _create_product(client, auth_headers)
+        res = client.put(
+            f"/products/{product['id']}", json={"target_price": -5.0}, headers=auth_headers
+        )
+        assert res.status_code == 422
+
     def test_update_missing_product_returns_404(self, client: TestClient, auth_headers: dict):
         res = client.put("/products/99999", json={"name": "X"}, headers=auth_headers)
         assert res.status_code == 404
@@ -180,9 +214,16 @@ class TestDeleteProduct:
 
 class TestProductLimit:
     def test_exceeding_product_limit_returns_400(self, client: TestClient, auth_headers: dict):
+        from main import app
+
         for i in range(50):
+            # This test exercises the 50-product business limit, not the create
+            # rate limit — reset it periodically so it doesn't trip first.
+            if i % 15 == 0:
+                app.state.limiter.reset()
             _create_product(client, auth_headers, name=f"Product {i}")
 
+        app.state.limiter.reset()
         res = client.post(
             "/products",
             json={"url": "https://example.com/over-limit", "name": "One too many", "target_price": 10},

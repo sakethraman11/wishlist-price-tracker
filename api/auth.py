@@ -27,12 +27,12 @@ from services.auth import (
     rotate_refresh_token,
     verify_email_token,
 )
-from services.email import (
-    send_password_reset_email,
-    send_verification_email,
-    send_welcome_email,
-)
 from services.rate_limit import limiter
+from worker.tasks import (
+    send_password_reset_email_task,
+    send_verification_email_task,
+    send_welcome_email_task,
+)
 
 router = APIRouter(prefix="/auth", tags=["authentication"])
 
@@ -52,9 +52,9 @@ def register(
     user = register_user(user_data, db)
     access_token = create_access_token(data={"sub": user.email})
     refresh_token = create_refresh_token(user, db)
-    send_welcome_email(user.email)
+    send_welcome_email_task.delay(user.email)
     if user.email_verification_token:
-        send_verification_email(user.email, user.email_verification_token)
+        send_verification_email_task.delay(user.email, user.email_verification_token)
     return TokenPair(access_token=access_token, refresh_token=refresh_token)
 
 
@@ -136,7 +136,7 @@ def request_password_reset(
     result = create_password_reset_token(body.email, db)
     if result is not None:
         user, token = result
-        send_password_reset_email(user.email, token)
+        send_password_reset_email_task.delay(user.email, token)
     # Always return the same generic message so we don't leak which emails exist.
     return {"message": "If that email is registered, a reset link has been sent."}
 

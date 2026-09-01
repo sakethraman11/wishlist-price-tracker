@@ -1,12 +1,17 @@
 import axios from 'axios'
+import { useAuthStore } from '../store/authStore'
+
+// In dev, VITE_API_URL is unset and requests go through the Vite proxy (relative URLs).
+// In production, set VITE_API_URL to the deployed API's origin at build time.
+export const API_URL = import.meta.env.VITE_API_URL ?? ''
 
 const client = axios.create({
-  baseURL: '/',
+  baseURL: API_URL,
   headers: { 'Content-Type': 'application/json' },
 })
 
 client.interceptors.request.use((config) => {
-  const token = localStorage.getItem('token')
+  const token = useAuthStore.getState().token
   if (token) config.headers.Authorization = `Bearer ${token}`
   return config
 })
@@ -20,8 +25,7 @@ const flushQueue = (token: string | null) => {
 }
 
 const logout = () => {
-  localStorage.removeItem('token')
-  localStorage.removeItem('refresh_token')
+  useAuthStore.getState().logout()
   window.location.href = '/login'
 }
 
@@ -36,7 +40,7 @@ client.interceptors.response.use(
       return Promise.reject(err)
     }
 
-    const refreshToken = localStorage.getItem('refresh_token')
+    const refreshToken = useAuthStore.getState().refreshToken
     if (!refreshToken) {
       logout()
       return Promise.reject(err)
@@ -56,11 +60,10 @@ client.interceptors.response.use(
 
     isRefreshing = true
     try {
-      const res = await axios.post('/auth/refresh', { refresh_token: refreshToken })
+      const res = await axios.post(`${API_URL}/auth/refresh`, { refresh_token: refreshToken })
       const newAccessToken = res.data.access_token as string
       const newRefreshToken = res.data.refresh_token as string
-      localStorage.setItem('token', newAccessToken)
-      localStorage.setItem('refresh_token', newRefreshToken)
+      useAuthStore.getState().setTokens(newAccessToken, newRefreshToken)
       flushQueue(newAccessToken)
       originalRequest.headers.Authorization = `Bearer ${newAccessToken}`
       return client(originalRequest)

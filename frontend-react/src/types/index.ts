@@ -22,9 +22,8 @@ export interface PriceHistory {
   scraped_at: string
 }
 
-export interface Token {
-  access_token: string
-  token_type: string
+export interface ProductWithHistory extends Product {
+  price_history: PriceHistory[]
 }
 
 export interface TokenPair {
@@ -50,6 +49,3 @@ export interface CreateProductPayload {
   current_price: number
 }
 
-export interface UpdatePricePayload {
-  price: number
-}

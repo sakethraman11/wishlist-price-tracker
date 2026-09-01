@@ -1,1 +1,55 @@
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
 @import "tailwindcss";
+
+@theme {
+  --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+
+  --color-cream: #FBF9F5;
+  --color-cream-dark: #F3EFE6;
+  --color-ink: #16150F;
+  --color-ink-soft: #4A473D;
+  --color-ink-faint: #8A8676;
+
+  --color-brand-50: #EAFBE7;
+  --color-brand-100: #D2F5CB;
+  --color-brand-400: #4CC94A;
+  --color-brand-500: #2FAE33;
+  --color-brand-600: #22902A;
+  --color-brand-700: #1C7325;
+
+  --color-coral-100: #FFE6DA;
+  --color-coral-400: #FF7A45;
+  --color-coral-500: #F2622E;
+  --color-coral-600: #D94E1F;
+
+  --color-line: #E8E3D6;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  font-family: var(--font-sans);
+  background: var(--color-cream);
+  color: var(--color-ink);
+}
+
+::selection {
+  background: var(--color-brand-100);
+  color: var(--color-brand-700);
+}
+
+::-webkit-scrollbar {
+  width: 8px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--color-line);
+  border-radius: 4px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--color-ink-faint);
+}

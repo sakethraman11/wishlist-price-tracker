@@ -20,3 +20,9 @@ RUN poetry install --no-root --no-interaction --no-ansi
 RUN playwright install chromium
 
 COPY . .
+
+# Default entrypoint used when no explicit command is given (e.g. on Railway,
+# where each service sets SERVICE_ROLE instead of a custom start command).
+# docker-compose.yml overrides this per service with an explicit `command:`.
+RUN chmod +x docker-entrypoint.sh
+CMD ["./docker-entrypoint.sh"]

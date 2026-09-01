@@ -34,6 +34,14 @@ def mock_emails(mocker):
 
 
 @pytest.fixture(autouse=True)
+def mock_email_tasks(mocker):
+    """Auth routes dispatch emails via Celery; stub .delay so tests don't need a broker."""
+    mocker.patch("api.auth.send_welcome_email_task.delay")
+    mocker.patch("api.auth.send_verification_email_task.delay")
+    mocker.patch("api.auth.send_password_reset_email_task.delay")
+
+
+@pytest.fixture(autouse=True)
 def db_session() -> Generator:
     """Fresh schema for every test — full isolation, no cross-test state."""
     Base.metadata.create_all(bind=engine)

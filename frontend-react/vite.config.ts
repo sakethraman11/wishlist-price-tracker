@@ -9,6 +9,7 @@ export default defineConfig({
     proxy: {
       '/auth': 'http://localhost:8000',
       '/products': 'http://localhost:8000',
+      '/users': 'http://localhost:8000',
       '/health': 'http://localhost:8000',
     },
   },

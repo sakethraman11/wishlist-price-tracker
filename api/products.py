@@ -56,7 +56,9 @@ def _get_product_or_404(
     status_code=status.HTTP_201_CREATED,
     summary="Create a product",
 )
+@limiter.limit("20/minute")
 def create_product(
+    request: Request,
     product_data: ProductCreate,
     current_user: Annotated[User, Depends(get_current_user)],
     db: Annotated[Session, Depends(get_db)],
@@ -71,16 +73,30 @@ def create_product(
             detail="Product limit reached. You can track up to 50 products.",
         )
 
+    now = datetime.now(timezone.utc)
     product = Product(
         user_id=current_user.id,
         url=str(product_data.url),
         name=product_data.name,
         target_price=product_data.target_price,
+        current_price=product_data.current_price,
+        last_checked=now if product_data.current_price is not None else None,
         currency="USD",
     )
     db.add(product)
     db.commit()
     db.refresh(product)
+
+    if product_data.current_price is not None:
+        db.add(
+            PriceHistory(
+                product_id=product.id,
+                price=product_data.current_price,
+                scraped_at=now,
+            )
+        )
+        db.commit()
+
     check_single_product.delay(product.id)
     return product
 
@@ -90,7 +106,9 @@ def create_product(
     response_model=list[ProductResponse],
     summary="List my products",
 )
+@limiter.limit("60/minute")
 def list_products(
+    request: Request,
     current_user: Annotated[User, Depends(get_current_user)],
     db: Annotated[Session, Depends(get_db)],
 ) -> list[ProductResponse]:
@@ -106,7 +124,9 @@ def list_products(
     response_model=ProductWithHistory,
     summary="Get product by ID",
 )
+@limiter.limit("60/minute")
 def get_product(
+    request: Request,
     product_id: int,
     current_user: Annotated[User, Depends(get_current_user)],
     db: Annotated[Session, Depends(get_db)],
@@ -124,7 +144,9 @@ def get_product(
     response_model=ProductResponse,
     summary="Update product",
 )
+@limiter.limit("30/minute")
 def update_product(
+    request: Request,
     product_id: int,
     product_data: ProductUpdate,
     current_user: Annotated[User, Depends(get_current_user)],
@@ -150,7 +172,9 @@ def update_product(
     status_code=status.HTTP_200_OK,
     summary="Update product price manually",
 )
+@limiter.limit("30/minute")
 def update_product_price(
+    request: Request,
     product_id: int,
     price_data: PriceUpdate,
     current_user: Annotated[User, Depends(get_current_user)],
@@ -230,7 +254,9 @@ def refresh_product(
     status_code=status.HTTP_200_OK,
     summary="Delete product",
 )
+@limiter.limit("30/minute")
 def delete_product(
+    request: Request,
     product_id: int,
     current_user: Annotated[User, Depends(get_current_user)],
     db: Annotated[Session, Depends(get_db)],
